@@ -1,0 +1,14 @@
+# Zoom Prank Bot - Python Dependencies
+# Python 3.13+: pydub needs audioop (removed from stdlib)
+audioop-lts; python_version >= "3.13"
+# Python 3.12+: distutils removed, setuptools provides it for undetected-chromedriver
+setuptools
+flask>=3.0.0
+flask-cors>=4.0.0
+selenium>=4.15.0
+undetected-chromedriver>=3.5.0
+yt-dlp>=2024.1.0
+pydub>=0.25.1
+sounddevice>=0.4.6
+numpy>=2.0
+Pillow>=10.0.0

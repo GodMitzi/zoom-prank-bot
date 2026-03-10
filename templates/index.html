@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zoom Prank Bot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79b8ff;
+            --success: #3fb950;
+            --danger: #f85149;
+            --warning: #d29922;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Outfit', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 520px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.4rem;
+        }
+        input[type="text"], input[type="url"] {
+            width: 100%;
+            padding: 0.65rem 0.9rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .field { margin-bottom: 1rem; }
+        .field:last-child { margin-bottom: 0; }
+        .profile-upload {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .profile-upload:hover { border-color: var(--accent); }
+        .profile-upload input { display: none; }
+        .profile-preview {
+            max-width: 80px;
+            max-height: 80px;
+            border-radius: 50%;
+            margin-top: 0.5rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.65rem 1.25rem;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-danger:hover { background: #da3633; }
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+        }
+        .btn-success:hover { background: #46c35f; }
+        .actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .status.connected .status-dot { background: var(--success); }
+        .status.disconnected .status-dot { background: var(--muted); }
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            padding: 0.9rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            max-width: 360px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.info { background: var(--accent); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Zoom Prank Bot</h1>
+        <p class="subtitle">Join Zoom meetings with a custom name and profile picture, then play audio from YouTube.</p>
+
+        <div class="card">
+            <div class="status-row">
+                <span>Status</span>
+                <span class="status disconnected" id="status">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Disconnected</span>
+                </span>
+            </div>
+        </div>
+
+        <form id="mainForm">
+            <div class="card">
+                <div class="field">
+                    <label for="zoomLink">Zoom Meeting Link</label>
+                    <input type="url" id="zoomLink" name="zoom_link" placeholder="https://zoom.us/j/1234567890" required>
+                </div>
+                <div class="field">
+                    <label for="displayName">Bot Display Name</label>
+                    <input type="text" id="displayName" name="display_name" placeholder="e.g. John Smith" value="Guest">
+                </div>
+                <div class="field">
+                    <label>Profile Picture (when camera is off)</label>
+                    <div class="profile-upload" id="profileUpload" onclick="document.getElementById('profileImage').click()">
+                        <span class="muted">Click to upload image (optional)</span>
+                        <input type="file" id="profileImage" name="profile_image" accept="image/*">
+                        <img class="profile-preview" id="profilePreview" src="" alt="" style="display:none">
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="field">
+                    <label for="youtubeLink">YouTube Link (for Play Sound)</label>
+                    <input type="url" id="youtubeLink" name="youtube_link" placeholder="https://www.youtube.com/watch?v=...">
+                </div>
+            </div>
+            <div class="card">
+                <div class="actions">
+                    <button type="button" class="btn btn-primary" id="btnJoin">Join Meeting</button>
+                    <button type="button" class="btn btn-success" id="btnPlay">Play Sound</button>
+                    <button type="button" class="btn btn-danger" id="btnLeave">Leave Meeting</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const statusEl = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const btnJoin = document.getElementById('btnJoin');
+        const btnPlay = document.getElementById('btnPlay');
+        const btnLeave = document.getElementById('btnLeave');
+        const zoomLink = document.getElementById('zoomLink');
+        const displayName = document.getElementById('displayName');
+        const youtubeLink = document.getElementById('youtubeLink');
+        const profileImage = document.getElementById('profileImage');
+        const profilePreview = document.getElementById('profilePreview');
+
+        async function checkStatus() {
+            try {
+                const r = await fetch('/api/status');
+                const d = await r.json();
+                if (d.connected) {
+                    statusEl.classList.remove('disconnected');
+                    statusEl.classList.add('connected');
+                    statusText.textContent = 'Connected';
+                    btnJoin.disabled = true;
+                } else {
+                    statusEl.classList.remove('connected');
+                    statusEl.classList.add('disconnected');
+                    statusText.textContent = 'Disconnected';
+                    btnJoin.disabled = false;
+                }
+            } catch (e) {
+                statusText.textContent = 'Disconnected';
+            }
+        }
+
+        function toast(msg, type = 'info') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast ' + type + ' show';
+            setTimeout(() => t.classList.remove('show'), 4000);
+        }
+
+        profileImage.addEventListener('change', function() {
+            const f = this.files[0];
+            if (f) {
+                const u = URL.createObjectURL(f);
+                profilePreview.src = u;
+                profilePreview.style.display = 'block';
+            }
+        });
+
+        btnJoin.addEventListener('click', async () => {
+            if (!zoomLink.value.trim()) {
+                toast('Please enter a Zoom meeting link.', 'error');
+                return;
+            }
+            btnJoin.disabled = true;
+            toast('Joining meeting... This may take 10–20 seconds.', 'info');
+            const formData = new FormData();
+            formData.append('zoom_link', zoomLink.value.trim());
+            formData.append('display_name', displayName.value.trim() || 'Guest');
+            if (profileImage.files[0]) formData.append('profile_image', profileImage.files[0]);
+            try {
+                const r = await fetch('/api/join', { method: 'POST', body: formData });
+                const d = await r.json();
+                if (d.success) {
+                    toast(d.message, 'success');
+                    checkStatus();
+                } else {
+                    toast(d.message || 'Failed to join.', 'error');
+                }
+            } catch (e) {
+                toast('Network error. Is the server running?', 'error');
+            }
+            btnJoin.disabled = false;
+        });
+
+        btnPlay.addEventListener('click', async () => {
+            if (!youtubeLink.value.trim()) {
+                toast('Please enter a YouTube link.', 'error');
+                return;
+            }
+            btnPlay.disabled = true;
+            toast('Downloading and playing audio...', 'info');
+            try {
+                const r = await fetch('/api/play-sound', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ youtube_link: youtubeLink.value.trim() })
+                });
+                const d = await r.json();
+                if (d.success) {
+                    toast(d.message, 'success');
+                } else {
+                    toast(d.message || 'Failed to play audio.', 'error');
+                }
+            } catch (e) {
+                toast('Network error.', 'error');
+            }
+            btnPlay.disabled = false;
+        });
+
+        btnLeave.addEventListener('click', async () => {
+            try {
+                const r = await fetch('/api/leave', { method: 'POST' });
+                const d = await r.json();
+                toast(d.message, d.success ? 'success' : 'error');
+                checkStatus();
+            } catch (e) {
+                toast('Network error.', 'error');
+            }
+        });
+
+        checkStatus();
+        setInterval(checkStatus, 3000);
+    </script>
+</body>
+</html>
